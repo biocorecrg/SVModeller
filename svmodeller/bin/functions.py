@@ -92,27 +92,28 @@ def safe_int_val(val, default=0):
         return default
 
 def extract_conformation_data(row):
-    for_val, trun_val, rev_val, del_val, dup_val = (np.nan, np.nan, np.nan, np.nan, np.nan)
-    conformation = str(row['Conformation'])
-    conformation_ext = str(row['Conformation_Ext'])
-    if 'FOR' in conformation:
-        for_val = 1
-    if 'TRUN' in conformation:
-        trun_val = 1
-    if 'REV' in conformation:
-        rev_val = 1
-    if 'DEL' in conformation:
-        del_val = 1
-    if 'DUP' in conformation:
-        dup_val = 1
+    conformation_ext = row['Conformation_Ext']
+    
+    # Initialize columns with 'NA'
+    for_val = trun_val = rev_val = del_val = dup_val = 'NA'
+    
+    # Extract the data before the commas in the Conformation_Ext column
+    if 'FOR' in conformation_ext:
+        # Get the number before the comma in 'FOR'
+        for_val = conformation_ext.split('FOR(')[1].split(',')[0] if 'FOR' in conformation_ext else 'NA'
     if 'TRUN' in conformation_ext:
-        trun_val = 1
+        # Get the number before the comma in 'TRUN'
+        trun_val = conformation_ext.split('TRUN(')[1].split(',')[0] if 'TRUN' in conformation_ext else 'NA'
     if 'REV' in conformation_ext:
-        rev_val = 1
+        # Get the number before the comma in 'REV'
+        rev_val = conformation_ext.split('REV(')[1].split(',')[0] if 'REV' in conformation_ext else 'NA'
     if 'DEL' in conformation_ext:
-        del_val = 1
+        # DEL doesn't have a comma, we just extract the value inside DEL()
+        del_val = conformation_ext.split('DEL(')[1].split(')')[0] if 'DEL' in conformation_ext else 'NA'
     if 'DUP' in conformation_ext:
-        dup_val = 1
+        # DUP doesn't have a comma, we just extract the value inside DEL()
+        dup_val = conformation_ext.split('DUP(')[1].split(')')[0] if 'DUP' in conformation_ext else 'NA'   
+
     return pd.Series([for_val, trun_val, rev_val, del_val, dup_val])
 
 def normalize_columns(df):
