@@ -227,7 +227,12 @@ def process_bed_table(result_df, sv_type='insertion'):
     result_BED_table = result_BED_table.drop('SubType', axis=1)
     result_BED_table = TD_filter(result_BED_table)
 
-    columns_to_convert = ['Length', 'PolyA_Length', 'TSD_Length', 'TD_5_Num', 'TD_5', 'TD_3_Num', 'TD_3', 'SVA_Hexamer', 'SVA_VNTR_Length', 'TD_orphan_Length', 'VNTR_Num_Motifs']
+    # From the PolyA_Length, get the 1st and 2nd values in separate columns
+    result_BED_table['PolyA_Length_1'] = result_BED_table['PolyA_Length'].apply(lambda x: x.split(',')[0] if x != 'NA' else x)
+    result_BED_table['PolyA_Length_2'] = result_BED_table['PolyA_Length'].apply(lambda x: x.split(',')[1] if x != 'NA' and len(x.split(',')) > 1 else 'NA')
+
+    columns_to_convert = ['Length', 'PolyA_Length_1','PolyA_Length_2', 'TSD_Length', 'TD_5_Num', 'TD_5', 'TD_3_Num', 'TD_3', 'SVA_Hexamer', 'SVA_VNTR_Length', 'TD_orphan_Length','VNTR_Num_Motifs']
+
     for col in columns_to_convert:
         result_BED_table[col] = pd.to_numeric(result_BED_table[col], errors='coerce')
     result_BED_table['SVA_Hexamer'] = pd.to_numeric(result_BED_table['SVA_Hexamer'], errors='coerce')
