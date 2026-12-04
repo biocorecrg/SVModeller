@@ -2457,7 +2457,7 @@ def create_vcf_file(df, reference_fasta, chromosome_length):
 
     print("VCF file created successfully.")
 
-def classify_mutations_in_bins(chromosome_length, bin_size, merged_df):
+def classify_mutations_in_bins(chromosome_length, bin_size, merged_df, event_columns = None):
     """
     Classify mutations into genomic bins based on chromosome length and bin size.
 
@@ -2465,6 +2465,7 @@ def classify_mutations_in_bins(chromosome_length, bin_size, merged_df):
     chromosome_length (dict): Dictionary with chromosome lengths.
     bin_size (int): The size of each genomic bin.
     merged_df: DataFrame containing mutation data.
+    event_columns: List of insertion or deletion events.
 
     Returns:
     pandas.DataFrame: Classified mutations for each genomic bin.
@@ -2477,7 +2478,7 @@ def classify_mutations_in_bins(chromosome_length, bin_size, merged_df):
     bins = gRanges.makeGenomicBins(chr_length, bin_size, chromosomes)[::-1]
 
     # Classify mutations in each window of the genomic bins
-    res_table = mut_bins(bins, merged_df)
+    res_table = mut_bins(bins, merged_df, event_columns = event_columns)
 
     return res_table
 

@@ -30,6 +30,7 @@ from functions import (
     normalize_columns,
     probabilities_df,
     generate_deletion_events,
+    DEFAULT_DELETION_EVENT_COLUMNS,
     create_VCF
 )
 
@@ -53,7 +54,7 @@ def main(vcf_path, path_chromosome_length, num_events, bin_size, apply_VCF, refe
     processed_table = process_bed_table(table, sv_type='deletion')
 
     # Obtain genome-wide distribution of the events & normalize it
-    genome_wide_distribution = classify_mutations_in_bins(path_chromosome_length, bin_size, processed_table)
+    genome_wide_distribution = classify_mutations_in_bins(path_chromosome_length, bin_size, processed_table, DEFAULT_DELETION_EVENT_COLUMNS)
     normalize_columns(genome_wide_distribution)
 
     # Obtain probability of each event
