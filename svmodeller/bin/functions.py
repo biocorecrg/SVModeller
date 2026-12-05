@@ -92,27 +92,28 @@ def safe_int_val(val, default=0):
         return default
 
 def extract_conformation_data(row):
-    for_val, trun_val, rev_val, del_val, dup_val = (np.nan, np.nan, np.nan, np.nan, np.nan)
-    conformation = str(row['Conformation'])
-    conformation_ext = str(row['Conformation_Ext'])
-    if 'FOR' in conformation:
-        for_val = 1
-    if 'TRUN' in conformation:
-        trun_val = 1
-    if 'REV' in conformation:
-        rev_val = 1
-    if 'DEL' in conformation:
-        del_val = 1
-    if 'DUP' in conformation:
-        dup_val = 1
+    conformation_ext = row['Conformation_Ext']
+    
+    # Initialize columns with 'NA'
+    for_val = trun_val = rev_val = del_val = dup_val = 'NA'
+    
+    # Extract the data before the commas in the Conformation_Ext column
+    if 'FOR' in conformation_ext:
+        # Get the number before the comma in 'FOR'
+        for_val = conformation_ext.split('FOR(')[1].split(',')[0] if 'FOR' in conformation_ext else 'NA'
     if 'TRUN' in conformation_ext:
-        trun_val = 1
+        # Get the number before the comma in 'TRUN'
+        trun_val = conformation_ext.split('TRUN(')[1].split(',')[0] if 'TRUN' in conformation_ext else 'NA'
     if 'REV' in conformation_ext:
-        rev_val = 1
+        # Get the number before the comma in 'REV'
+        rev_val = conformation_ext.split('REV(')[1].split(',')[0] if 'REV' in conformation_ext else 'NA'
     if 'DEL' in conformation_ext:
-        del_val = 1
+        # DEL doesn't have a comma, we just extract the value inside DEL()
+        del_val = conformation_ext.split('DEL(')[1].split(')')[0] if 'DEL' in conformation_ext else 'NA'
     if 'DUP' in conformation_ext:
-        dup_val = 1
+        # DUP doesn't have a comma, we just extract the value inside DEL()
+        dup_val = conformation_ext.split('DUP(')[1].split(')')[0] if 'DUP' in conformation_ext else 'NA'   
+
     return pd.Series([for_val, trun_val, rev_val, del_val, dup_val])
 
 def normalize_columns(df):
@@ -226,7 +227,12 @@ def process_bed_table(result_df, sv_type='insertion'):
     result_BED_table = result_BED_table.drop('SubType', axis=1)
     result_BED_table = TD_filter(result_BED_table)
 
-    columns_to_convert = ['Length', 'PolyA_Length', 'TSD_Length', 'TD_5_Num', 'TD_5', 'TD_3_Num', 'TD_3', 'SVA_Hexamer', 'SVA_VNTR_Length', 'TD_orphan_Length', 'VNTR_Num_Motifs']
+    # From the PolyA_Length, get the 1st and 2nd values in separate columns
+    result_BED_table['PolyA_Length_1'] = result_BED_table['PolyA_Length'].apply(lambda x: x.split(',')[0] if x != 'NA' else x)
+    result_BED_table['PolyA_Length_2'] = result_BED_table['PolyA_Length'].apply(lambda x: x.split(',')[1] if x != 'NA' and len(x.split(',')) > 1 else 'NA')
+
+    columns_to_convert = ['Length', 'PolyA_Length_1','PolyA_Length_2', 'TSD_Length', 'TD_5_Num', 'TD_5', 'TD_3_Num', 'TD_3', 'SVA_Hexamer', 'SVA_VNTR_Length', 'TD_orphan_Length','VNTR_Num_Motifs']
+
     for col in columns_to_convert:
         result_BED_table[col] = pd.to_numeric(result_BED_table[col], errors='coerce')
     result_BED_table['SVA_Hexamer'] = pd.to_numeric(result_BED_table['SVA_Hexamer'], errors='coerce')
@@ -2451,7 +2457,7 @@ def create_vcf_file(df, reference_fasta, chromosome_length):
 
     print("VCF file created successfully.")
 
-def classify_mutations_in_bins(chromosome_length, bin_size, merged_df):
+def classify_mutations_in_bins(chromosome_length, bin_size, merged_df, event_columns = None):
     """
     Classify mutations into genomic bins based on chromosome length and bin size.
 
@@ -2459,6 +2465,7 @@ def classify_mutations_in_bins(chromosome_length, bin_size, merged_df):
     chromosome_length (dict): Dictionary with chromosome lengths.
     bin_size (int): The size of each genomic bin.
     merged_df: DataFrame containing mutation data.
+    event_columns: List of insertion or deletion events.
 
     Returns:
     pandas.DataFrame: Classified mutations for each genomic bin.
@@ -2471,7 +2478,7 @@ def classify_mutations_in_bins(chromosome_length, bin_size, merged_df):
     bins = gRanges.makeGenomicBins(chr_length, bin_size, chromosomes)[::-1]
 
     # Classify mutations in each window of the genomic bins
-    res_table = mut_bins(bins, merged_df)
+    res_table = mut_bins(bins, merged_df, event_columns = event_columns)
 
     return res_table
 
